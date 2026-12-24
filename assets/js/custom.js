@@ -121,6 +121,103 @@
   updateProgress();
 
   // =============================================================
+  // Project Screenshot Lightbox
+  // =============================================================
+  var lightbox = document.getElementById("projectLightbox");
+
+  if (lightbox) {
+    var lightboxImage = lightbox.querySelector(".project-lightbox-image");
+    var lightboxCaption = lightbox.querySelector(".project-lightbox-caption");
+    var lightboxCounter = lightbox.querySelector(".project-lightbox-counter");
+    var lightboxClose = lightbox.querySelector(".project-lightbox-close");
+    var lightboxPrev = lightbox.querySelector(".project-lightbox-prev");
+    var lightboxNext = lightbox.querySelector(".project-lightbox-next");
+    var lightboxAlbum = [];
+    var lightboxIndex = 0;
+    var lastFocused = null;
+
+    function renderLightboxSlide() {
+      var item = lightboxAlbum[lightboxIndex];
+      if (!item) return;
+
+      lightboxImage.src = item.src;
+      lightboxImage.alt = item.alt;
+      lightboxCaption.textContent = item.caption;
+      lightboxCounter.textContent = (lightboxIndex + 1) + " / " + lightboxAlbum.length;
+      lightboxPrev.hidden = lightboxAlbum.length < 2;
+      lightboxNext.hidden = lightboxAlbum.length < 2;
+    }
+
+    function openLightbox(buttons, index) {
+      lightboxAlbum = buttons.map(function(btn) {
+        var img = btn.querySelector("img");
+        return {
+          src: btn.getAttribute("data-src") || (img ? img.src : ""),
+          alt: img ? img.alt : "",
+          caption: btn.getAttribute("data-caption") || ""
+        };
+      });
+      lightboxIndex = index;
+      lastFocused = document.activeElement;
+      renderLightboxSlide();
+      lightbox.classList.add("open");
+      lightbox.setAttribute("aria-hidden", "false");
+      document.body.classList.add("lightbox-open");
+      lightboxClose.focus();
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove("open");
+      lightbox.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("lightbox-open");
+      lightboxImage.src = "";
+      if (lastFocused && typeof lastFocused.focus === "function") {
+        lastFocused.focus();
+      }
+    }
+
+    function stepLightbox(direction) {
+      if (lightboxAlbum.length < 2) return;
+      lightboxIndex = (lightboxIndex + direction + lightboxAlbum.length) % lightboxAlbum.length;
+      renderLightboxSlide();
+    }
+
+    document.querySelectorAll(".project-gallery").forEach(function(gallery) {
+      var shots = Array.prototype.slice.call(gallery.querySelectorAll(".project-shot"));
+      shots.forEach(function(shot, index) {
+        shot.addEventListener("click", function() {
+          openLightbox(shots, index);
+        });
+      });
+    });
+
+    lightboxClose.addEventListener("click", closeLightbox);
+    lightboxPrev.addEventListener("click", function() {
+      stepLightbox(-1);
+    });
+    lightboxNext.addEventListener("click", function() {
+      stepLightbox(1);
+    });
+    lightbox.addEventListener("click", function(event) {
+      if (event.target === lightbox) {
+        closeLightbox();
+      }
+    });
+
+    document.addEventListener("keydown", function(event) {
+      if (!lightbox.classList.contains("open")) return;
+
+      if (event.key === "Escape") {
+        closeLightbox();
+      } else if (event.key === "ArrowLeft") {
+        stepLightbox(-1);
+      } else if (event.key === "ArrowRight") {
+        stepLightbox(1);
+      }
+    });
+  }
+
+  // =============================================================
   // Staggered hover lift for service items (extra polish)
   // =============================================================
   $(".hover").mouseleave(function() {
